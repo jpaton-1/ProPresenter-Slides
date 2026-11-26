@@ -1,0 +1,10 @@
+# Generated worship files — contain church content and copyrighted song lyrics.
+# Do NOT publish these.
+output/
+
+# Python
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store

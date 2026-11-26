@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Worship Slides</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#fff; --ink:#1a1d21; --muted:#5b6470; --line:#e3e6ea;
+    --accent:#3b5bdb; --accent-ink:#fff; --ok:#2b8a3e; --okbg:#ebfbee; --warnbg:#fff9db; --warnink:#7a5b00;
+    --shadow:0 1px 3px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.05);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#14171a;--card:#1c2024;--ink:#e8eaed;--muted:#9aa4b0;--line:#2b3138;
+      --accent:#5c7cfa;--okbg:#123018;--ok:#8ce99a;--warnbg:#2e2600;--warnink:#ffe08a;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);}
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  .wrap{max-width:760px;margin:0 auto;padding:32px 20px 80px}
+  header h1{font-size:26px;margin:0 0 4px;letter-spacing:-.02em}
+  header p{margin:0 0 24px;color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;
+    box-shadow:var(--shadow);margin-bottom:18px}
+  .card h2{font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 14px}
+  .drop{display:flex;align-items:center;gap:14px;border:1.5px dashed var(--line);border-radius:11px;
+    padding:16px;cursor:pointer;transition:.15s;background:transparent}
+  .drop:hover,.drop.hl{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,transparent)}
+  .drop input{display:none}
+  .drop .ic{font-size:26px;line-height:1}
+  .drop .t{flex:1;min-width:0}
+  .drop .t b{display:block;font-weight:600}
+  .drop .t span{color:var(--muted);font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .drop.set{border-style:solid;border-color:var(--ok)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:560px){.row{grid-template-columns:1fr}}
+  button.go{width:100%;margin-top:4px;background:var(--accent);color:var(--accent-ink);border:0;
+    border-radius:11px;padding:14px;font-size:16px;font-weight:600;cursor:pointer}
+  button.go:disabled{opacity:.5;cursor:not-allowed}
+  .file{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+  .file:first-child{border-top:0}
+  .file .n{flex:1}
+  .file .n b{font-weight:600}
+  .file .n span{color:var(--muted);font-size:13px}
+  .dl{background:transparent;border:1px solid var(--accent);color:var(--accent);border-radius:9px;
+    padding:8px 14px;font-weight:600;cursor:pointer;text-decoration:none;font-size:14px}
+  .scripture{background:var(--warnbg);color:var(--warnink);border-radius:11px;padding:14px 16px;margin-top:4px}
+  .scripture b{font-weight:700}
+  .allbtn{margin-top:16px}
+  .muted{color:var(--muted);font-size:13px}
+  .err{color:#c92a2a;font-size:14px;margin-top:10px}
+  code{background:color-mix(in srgb,var(--muted) 15%,transparent);padding:1px 6px;border-radius:5px;font-size:13px}
+  #results{display:none}
+  /* ---- Advent / Christmastide decorations (just for fun) ---- */
+  .snow{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:9999}
+  .snow i{position:absolute;top:-16px;color:#fff;opacity:.85;will-change:transform;
+    text-shadow:0 0 5px rgba(180,210,255,.7);animation:snowfall linear infinite}
+  @keyframes snowfall{to{transform:translateY(106vh) rotate(360deg)}}
+  .lights{display:flex;justify-content:center;gap:16px;margin:-8px 0 18px;font-size:15px;line-height:1}
+  .lights b{display:inline-block;animation:twinkle 1.6s ease-in-out infinite}
+  .lights b:nth-child(2n){animation-delay:.5s}.lights b:nth-child(3n){animation-delay:.9s}
+  @keyframes twinkle{0%,100%{opacity:1;transform:translateY(0)}50%{opacity:.4;transform:translateY(2px)}}
+  header h1 .sprig{font-size:.9em}
+  .ribbon{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--accent);
+    background:color-mix(in srgb,var(--accent) 12%,transparent);padding:3px 10px;border-radius:999px;margin-left:8px;vertical-align:middle}
+  @media (prefers-reduced-motion:reduce){.snow,.lights b{animation:none}.snow{display:none}}
+</style>
+</head>
+<body>
+<div class="snow" id="snow" aria-hidden="true"></div>
+<div class="wrap">
+  <header>
+    <h1><span class="sprig">🕯️</span> Worship Slides <span class="sprig">🎄</span><span class="ribbon">Advent &amp; Christmastide</span></h1>
+    <div class="lights" aria-hidden="true"><b>🔴</b><b>🟢</b><b>🟡</b><b>🔵</b><b>🔴</b><b>🟢</b><b>🟡</b><b>🔵</b><b>🔴</b></div>
+    <p>Drop in this week's Word docs → get ProPresenter <code>.pro</code> files. Everything runs in your browser; nothing is uploaded.</p>
+  </header>
+
+  <div class="card">
+    <h2>1 · This week's documents</h2>
+    <div class="row">
+      <label class="drop" id="litDrop">
+        <span class="ic">📄</span>
+        <span class="t"><b>Liturgy doc</b><span id="litName">Call to Worship, Confession…</span></span>
+        <input type="file" id="lit" accept=".docx">
+      </label>
+      <label class="drop" id="serDrop">
+        <span class="ic">📖</span>
+        <span class="t"><b>Sermon doc</b><span id="serName">SLIDE-marked manuscript</span></span>
+        <input type="file" id="ser" accept=".docx">
+      </label>
+    </div>
+    <label class="drop" id="advDrop" style="margin-top:14px">
+      <span class="ic">🕯️</span>
+      <span class="t"><b>Advent readings</b><span id="advName">Candle-lighting readings (full season)</span></span>
+      <input type="file" id="adv" accept=".docx">
+    </label>
+    <div id="advWeekWrap" hidden style="display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap">
+      <label for="advWeek" style="font-weight:600">Which Sunday</label>
+      <select id="advWeek" style="padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit"></select>
+    </div>
+    <p class="muted" style="margin:14px 0 0">All three docs are optional — generate whichever components you've added. Sermon slide text must be marked <code>SLIDE 1 - …</code>.</p>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap">
+      <label for="clusters" style="font-weight:600">Blank slides in the sermon</label>
+      <select id="clusters" style="padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit">
+        <option value="each" selected>After every slide — blank between every point</option>
+        <option value="90">Clusters — blank after shorter gaps</option>
+        <option value="150">Clusters — balanced</option>
+        <option value="250">Clusters — only after long teaching</option>
+        <option value="0">None — no blanks between points</option>
+      </select>
+    </div>
+    <p class="muted" style="margin:8px 0 0">A blank slide is always added at the start. This controls the blanks between sermon points so volunteers can click to a clean screen while you preach.</p>
+    <label style="display:flex;align-items:center;gap:10px;margin-top:16px;cursor:pointer">
+      <input type="checkbox" id="stripFmt" checked style="width:17px;height:17px;accent-color:var(--accent)">
+      <span style="font-weight:600">Strip all text formatting</span>
+    </label>
+    <p class="muted" style="margin:6px 0 0">Removes font, size, bold and color from the slides so your ProPresenter theme/template controls the look. Uncheck to keep the template's styling.</p>
+  </div>
+
+  <button class="go" id="go" disabled>Generate slides</button>
+  <div class="err" id="err"></div>
+
+  <div class="card" style="margin-top:18px">
+    <h2>Scripture — paste from Bible Gateway</h2>
+    <textarea id="scrText" rows="7" placeholder="Paste the passage text here — verse numbers, headings and footnotes are handled automatically."
+      style="width:100%;padding:11px 12px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;resize:vertical"></textarea>
+    <button class="go" id="scrGo" style="margin-top:12px" disabled>Make scripture slides</button>
+    <div id="scrResult"></div>
+    <p class="muted" style="margin:12px 0 0">One slide per verse, verse number included, with a blank slide at the start. The text stays exactly as you paste it.</p>
+  </div>
+
+  <div class="card" id="results">
+    <h2>2 · Download</h2>
+    <div id="files"></div>
+    <div id="scripture"></div>
+    <button class="go allbtn" id="all" style="background:transparent;border:1px solid var(--line);color:var(--ink)">Download all as .zip</button>
+    <p class="muted" style="margin-top:14px">Import each file into ProPresenter (File → Import, or drag into a playlist). Backgrounds are removed so your theme shows through.</p>
+  </div>
+</div>
+
+<script src="vendor/jszip.min.js"></script>
+<script src="app.js"></script>
+<script>
+(function(){
+  const $ = s => document.querySelector(s);
+  let litBuf=null, serBuf=null, advBuf=null, adventWeeks=null, templates=null, generated=null;
+
+  function wire(inputId, dropId, nameId, set){
+    const inp=$("#"+inputId), drop=$("#"+dropId), nm=$("#"+nameId);
+    inp.addEventListener("change", e=>{ const f=e.target.files[0]; if(f){ set(f); nm.textContent=f.name; drop.classList.add("set"); refresh(); }});
+    ["dragover","dragenter"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("hl");}));
+    ["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("hl");}));
+    drop.addEventListener("drop",e=>{ const f=e.dataTransfer.files[0]; if(f&&f.name.endsWith(".docx")){ inp.files=e.dataTransfer.files; set(f); nm.textContent=f.name; drop.classList.add("set"); refresh(); }});
+  }
+  wire("lit","litDrop","litName", f=>litBuf=f);
+  wire("ser","serDrop","serName", f=>serBuf=f);
+  wire("adv","advDrop","advName", f=>{ advBuf=f; loadAdventWeeks(); });
+  function refresh(){ $("#go").disabled = !(litBuf||serBuf||advBuf); }
+
+  function parseWeekDate(label){
+    const m=label.match(/(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2})[a-z]*,?\s*(\d{4})/i);
+    return m ? new Date(`${m[1]} ${m[2]}, ${m[3]}`) : null;
+  }
+  async function loadAdventWeeks(){
+    try{
+      const paras=await WS.docxParagraphs(await readBuf(advBuf), JSZip);
+      adventWeeks=WS.parseAdvent(paras);
+      const sel=$("#advWeek"); sel.innerHTML="";
+      adventWeeks.forEach((w,i)=>{ const o=document.createElement("option"); o.value=i; o.textContent=w.label; sel.appendChild(o); });
+      const today=new Date(); today.setHours(0,0,0,0);
+      let pick=adventWeeks.length-1;
+      for(let i=0;i<adventWeeks.length;i++){ const d=parseWeekDate(adventWeeks[i].label); if(d&&d>=today){pick=i;break;} }
+      sel.value=pick;
+      $("#advWeekWrap").hidden = !adventWeeks.length;
+    }catch(e){ console.error(e); $("#err").textContent="Couldn't read the Advent doc: "+e.message; }
+  }
+
+  async function loadTemplates(){
+    if(templates) return templates;
+    const get = async n => new Uint8Array(await (await fetch("templates/"+n)).arrayBuffer());
+    templates = { confession: await get("confession.pro"), sermon: await get("sermon.pro") };
+    return templates;
+  }
+  const readBuf = f => new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=rej; r.readAsArrayBuffer(f); });
+
+  $("#go").addEventListener("click", async ()=>{
+    $("#err").textContent=""; $("#go").disabled=true; $("#go").textContent="Generating…";
+    try{
+      const t = await loadTemplates();
+      const lit = litBuf ? await WS.docxParagraphs(await readBuf(litBuf), JSZip) : [];
+      const ser = serBuf ? await WS.docxParagraphs(await readBuf(serBuf), JSZip) : [];
+      const clusterVal = $("#clusters").value;
+      const opts = clusterVal === "each"
+        ? {blankAfterEach: true}
+        : {clusterWords: parseInt(clusterVal, 10)};
+      opts.stripFormatting = $("#stripFmt").checked;
+      if(advBuf && adventWeeks && adventWeeks.length) opts.adventWeek = adventWeeks[parseInt($("#advWeek").value,10)||0];
+      const {files, scriptureRef} = WS.generateAll(lit, ser, t, opts);
+      generated = files;
+      renderResults(files, scriptureRef);
+    }catch(e){ console.error(e); $("#err").textContent = "Something went wrong: "+e.message; }
+    $("#go").disabled=false; $("#go").textContent="Generate slides";
+  });
+
+  function slideCount(bytes){ try{ return WS.parse(bytes).filter(f=>f.num===13).length; }catch(e){ return "?"; } }
+  function download(name, bytes){ const b=new Blob([bytes],{type:"application/octet-stream"});
+    const u=URL.createObjectURL(b); const a=document.createElement("a"); a.href=u; a.download=name; a.click();
+    setTimeout(()=>URL.revokeObjectURL(u),2000); }
+
+  function renderResults(files, scriptureRef){
+    const box=$("#files"); box.innerHTML="";
+    if(!files.length){ box.innerHTML='<p class="muted">No content detected in that document.</p>'; }
+    files.forEach(f=>{
+      const div=document.createElement("div"); div.className="file";
+      div.innerHTML=`<div class="n"><b>${f.name}</b><span> ${slideCount(f.bytes)} slides</span></div>`;
+      const btn=document.createElement("button"); btn.className="dl"; btn.textContent="Download";
+      btn.onclick=()=>download(f.name, f.bytes); div.appendChild(btn); box.appendChild(div);
+    });
+    const s=$("#scripture");
+    s.innerHTML = scriptureRef
+      ? `<div class="scripture">📖 <b>Scripture — make in ProPresenter:</b> open the Bible tool and enter <b>${scriptureRef}</b> (NRSV). Kept in ProPresenter so it uses your licensed NRSV.</div>`
+      : "";
+    $("#all").style.display = files.length ? "block" : "none";
+    $("#results").style.display="block";
+    $("#results").scrollIntoView({behavior:"smooth",block:"nearest"});
+  }
+
+  $("#all").addEventListener("click", async ()=>{
+    if(!generated) return;
+    const zip=new JSZip(); generated.forEach(f=>zip.file(f.name, f.bytes));
+    const blob=await zip.generateAsync({type:"blob"});
+    const u=URL.createObjectURL(blob); const a=document.createElement("a");
+    a.href=u; a.download="worship-slides.zip"; a.click(); setTimeout(()=>URL.revokeObjectURL(u),2000);
+  });
+
+  // --- Scripture paste ---
+  const scrText=$("#scrText"), scrGo=$("#scrGo");
+  scrText.addEventListener("input", ()=>{ scrGo.disabled = !scrText.value.trim(); });
+  scrGo.addEventListener("click", async ()=>{
+    scrGo.disabled=true; scrGo.textContent="Building…";
+    try{
+      const t=await loadTemplates();
+      const name="Scripture Reading";
+      const {bytes,count}=WS.buildScripture(t.confession, scrText.value, name, $("#stripFmt").checked);
+      const box=$("#scrResult"); box.innerHTML="";
+      if(!count){ box.innerHTML='<p class="muted" style="margin-top:12px">No verses found — check the pasted text.</p>'; }
+      else{
+        const div=document.createElement("div"); div.className="file"; div.style.marginTop="8px";
+        div.innerHTML=`<div class="n"><b>${name}.pro</b><span> ${count} verses</span></div>`;
+        const btn=document.createElement("button"); btn.className="dl"; btn.textContent="Download";
+        btn.onclick=()=>download(name+".pro", bytes); div.appendChild(btn); box.appendChild(div);
+      }
+    }catch(e){ console.error(e); $("#scrResult").innerHTML='<p class="err">'+e.message+'</p>'; }
+    scrGo.disabled=false; scrGo.textContent="Make scripture slides";
+  });
+
+  // --- snow (just for fun) ---
+  (function(){
+    const snow=$("#snow"); if(!snow) return;
+    if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const flakes=["❄","❅","❆","•","✦"];
+    for(let i=0;i<26;i++){
+      const s=document.createElement("i");
+      s.textContent=flakes[Math.floor(Math.random()*flakes.length)];
+      s.style.left=(Math.random()*100)+"vw";
+      s.style.fontSize=(8+Math.random()*15)+"px";
+      const dur=6+Math.random()*9;
+      s.style.animationDuration=dur+"s";
+      s.style.animationDelay=(-Math.random()*dur)+"s";
+      snow.appendChild(s);
+    }
+  })();
+})();
+</script>
+</body>
+</html>
