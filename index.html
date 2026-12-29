@@ -75,16 +75,7 @@
         <input type="file" id="ser" accept=".docx">
       </label>
     </div>
-    <label class="drop" id="advDrop" style="margin-top:14px">
-      <span class="ic">🕯️</span>
-      <span class="t"><b>Advent readings</b><span id="advName">Candle-lighting readings (full season)</span></span>
-      <input type="file" id="adv" accept=".docx">
-    </label>
-    <div id="advWeekWrap" hidden style="display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap">
-      <label for="advWeek" style="font-weight:600">Which Sunday</label>
-      <select id="advWeek" style="padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit"></select>
-    </div>
-    <p class="muted" style="margin:14px 0 0">All three docs are optional — generate whichever components you've added. Sermon slide text must be marked <code>SLIDE 1 - …</code>.</p>
+    <p class="muted" style="margin:14px 0 0">Both docs are optional — generate whichever components you've added. Sermon slide text must be marked <code>SLIDE 1 - …</code>.</p>
     <div style="display:flex;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap">
       <label for="clusters" style="font-weight:600">Blank slides in the sermon</label>
       <select id="clusters" style="padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit">
@@ -128,7 +119,7 @@
 <script>
 (function(){
   const $ = s => document.querySelector(s);
-  let litBuf=null, serBuf=null, advBuf=null, adventWeeks=null, templates=null, generated=null;
+  let litBuf=null, serBuf=null, templates=null, generated=null;
 
   function wire(inputId, dropId, nameId, set){
     const inp=$("#"+inputId), drop=$("#"+dropId), nm=$("#"+nameId);
@@ -139,26 +130,7 @@
   }
   wire("lit","litDrop","litName", f=>litBuf=f);
   wire("ser","serDrop","serName", f=>serBuf=f);
-  wire("adv","advDrop","advName", f=>{ advBuf=f; loadAdventWeeks(); });
-  function refresh(){ $("#go").disabled = !(litBuf||serBuf||advBuf); }
-
-  function parseWeekDate(label){
-    const m=label.match(/(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2})[a-z]*,?\s*(\d{4})/i);
-    return m ? new Date(`${m[1]} ${m[2]}, ${m[3]}`) : null;
-  }
-  async function loadAdventWeeks(){
-    try{
-      const paras=await WS.docxParagraphs(await readBuf(advBuf), JSZip);
-      adventWeeks=WS.parseAdvent(paras);
-      const sel=$("#advWeek"); sel.innerHTML="";
-      adventWeeks.forEach((w,i)=>{ const o=document.createElement("option"); o.value=i; o.textContent=w.label; sel.appendChild(o); });
-      const today=new Date(); today.setHours(0,0,0,0);
-      let pick=adventWeeks.length-1;
-      for(let i=0;i<adventWeeks.length;i++){ const d=parseWeekDate(adventWeeks[i].label); if(d&&d>=today){pick=i;break;} }
-      sel.value=pick;
-      $("#advWeekWrap").hidden = !adventWeeks.length;
-    }catch(e){ console.error(e); $("#err").textContent="Couldn't read the Advent doc: "+e.message; }
-  }
+  function refresh(){ $("#go").disabled = !(litBuf||serBuf); }
 
   async function loadTemplates(){
     if(templates) return templates;
@@ -179,7 +151,6 @@
         ? {blankAfterEach: true}
         : {clusterWords: parseInt(clusterVal, 10)};
       opts.stripFormatting = $("#stripFmt").checked;
-      if(advBuf && adventWeeks && adventWeeks.length) opts.adventWeek = adventWeeks[parseInt($("#advWeek").value,10)||0];
       const {files, scriptureRef} = WS.generateAll(lit, ser, t, opts);
       generated = files;
       renderResults(files, scriptureRef);
