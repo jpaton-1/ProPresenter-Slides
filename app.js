@@ -187,10 +187,11 @@
     }
     for (const f of fields) if (f.wt === 2 && Array.isArray(f.val)) clearCaps(f.val);
   }
-  function setText(cue, text) {
+  function setText(cue, text, bold) {
     const leaf = findRtf(cue); if (!leaf) return false;
     const parts = rtfSplit(leaf.val); if (!parts) return false;
-    leaf.val = toLatin1(parts[0] + rtfEscape(text) + parts[1]);
+    const body = (bold ? "\\b " : "") + rtfEscape(text);   // bold cues the congregation's response
+    leaf.val = toLatin1(parts[0] + body + parts[1]);
     return true;
   }
   function entryUuid(e) {
@@ -245,28 +246,31 @@
   const PLAIN_EMPTY = "{\\rtf1\\ansi\\ansicpg1252\\cocoartf2870\n\\cocoatextscaling0\\cocoaplatform0{\\fonttbl}\n" +
     "{\\colortbl;\\red255\\green255\\blue255;}\n{\\*\\expandedcolortbl;;}\n}";
   function visibleRtfText(blob) { const p = rtfSplit(blob); if (!p) return ""; const s = fromLatin1(blob); return s.slice(p[0].length, -1); }
-  function stripFormatting(fields) {
-    // Rewrite each text run to plain white centered text (no font/size/bold/kerning)
+  function stripCue(fields, bold) {
+    // Rewrite each text run to plain centered text (no font/size/caps/kerning)
     // AND empty the element's Attributes message, so no baked font, size, color,
     // capitalization, shadow, kerning or stroke survives. ProPresenter's theme /
     // template then controls the look entirely. (Emptying field 3 rather than
     // removing it keeps the message's structure intact; an empty Attributes means
-    // "use defaults".)
+    // "use defaults".) `bold` is re-applied intentionally for congregation
+    // responses, so it survives the strip.
     const isText = fields.some(f => f.num === 5 && f.wt === 2 && isBytes(f.val) && startsWithRtf(f.val));
     if (isText) for (const f of fields) {
       if (f.num === 5 && f.wt === 2 && isBytes(f.val) && startsWithRtf(f.val)) {
         const t = visibleRtfText(f.val);
-        f.val = toLatin1(t.trim() === "" ? PLAIN_EMPTY : PLAIN_PREFIX + t + "}");
+        f.val = toLatin1(t.trim() === "" ? PLAIN_EMPTY : PLAIN_PREFIX + (bold ? "\\b " : "") + t + "}");
       } else if (f.num === 3 && f.wt === 2 && Array.isArray(f.val)) {
         f.val = [];                                   // empty Attributes → all defaults
       }
     }
-    for (const f of fields) if (f.wt === 2 && Array.isArray(f.val)) stripFormatting(f.val);
+    for (const f of fields) if (f.wt === 2 && Array.isArray(f.val)) stripCue(f.val, bold);
   }
+  function stripFormatting(fields) { stripCue(fields, false); }   // back-compat
 
   // ---------------- element builder ----------------
   function buildElement(templateBytes, chunks, introHint, name, leadingBlank, blanksBefore, blankAfterEach, stripFmt) {
     blanksBefore = blanksBefore || new Set();
+    chunks = chunks.map(c => typeof c === "string" ? { text: c, bold: false } : c);
     const tree = parse(templateBytes);
     if (name) for (const f of tree) if (f.num === 3 && f.wt === 2) { f.val = toLatin1(name); break; }
     const cues = tree.filter(f => f.num === 13);
@@ -284,18 +288,18 @@
     if (!proto) proto = cues.find(hasTextRtf);
     const protoEntry = orderEntryFor(ol, cueId(proto));
 
-    const newCues = [], newOrder = [ol.val[0]];
-    const makeBlank = () => { const c = cloneField(proto); remapUuids(c); setText(c, ""); return c; };
-    const push = (cue, entry) => { newCues.push(cue); newOrder.push(entry || makeOrderEntry(protoEntry, cueId(cue))); };
-    if (leadingBlank) push(makeBlank());
-    if (introCue) push(introCue, orderEntryFor(ol, cueId(introCue)));
+    const newCues = [], newOrder = [ol.val[0]], boldFlags = [];
+    const makeBlank = () => { const c = cloneField(proto); remapUuids(c); setText(c, "", false); return c; };
+    const push = (cue, entry, bold) => { newCues.push(cue); boldFlags.push(!!bold); newOrder.push(entry || makeOrderEntry(protoEntry, cueId(cue))); };
+    if (leadingBlank) push(makeBlank(), null, false);
+    if (introCue) push(introCue, orderEntryFor(ol, cueId(introCue)), false);
     chunks.forEach((ch, k) => {
-      if (blanksBefore.has(k)) push(makeBlank());
-      const c = cloneField(proto); remapUuids(c); setText(c, ch); push(c);
-      if (blankAfterEach) push(makeBlank());
+      if (blanksBefore.has(k)) push(makeBlank(), null, false);
+      const c = cloneField(proto); remapUuids(c); setText(c, ch.text, ch.bold); push(c, null, ch.bold);
+      if (blankAfterEach) push(makeBlank(), null, false);
     });
     ol.val = newOrder;
-    for (const c of newCues) { clearCaps(c.val); if (stripFmt) stripFormatting(c.val); }
+    newCues.forEach((c, i) => { clearCaps(c.val); if (stripFmt) stripCue(c.val, boldFlags[i]); });
 
     const result = []; let inserted = false;
     for (const f of tree) {
@@ -379,6 +383,50 @@
   }
   function chunkProse(paras, maxlen) { const o = []; for (const p of (paras || [])) o.push(...sentencePack(p, maxlen)); return o; }
 
+  // ---------------- responsive-reading roles (L: / P: / All:) ----------------
+  // Normalize any role label a doc might use to a consistent L / P / All. Both
+  // Advent readers (Reader One, Reader Two) collapse to L; the congregation
+  // (People / Congregation) is P; everyone together (All / Together / Unison) is All.
+  function normRole(s) {
+    s = (s || "").trim().toLowerCase().replace(/[.:–-]+$/, "").trim();
+    if (/^(all|together|unison|in unison|both)$/.test(s)) return "All";
+    if (/^(people|congregation|cong|p)$/.test(s)) return "P";
+    if (/^(leader|reader(\s+(one|two|1|2))?|l|one|two)$/.test(s)) return "L";
+    return null;
+  }
+  const ROLE_LINE = /^\s*(Reader\s+(?:One|Two|1|2)|Leader|People|Congregation|Together|In Unison|Unison|All|Both|L|P)\s*[:.\u2013-]\s*(.*)$/i;
+  // Split lines into [{role, text}] segments; a line with no label continues the
+  // previous segment (so a response that wraps across lines stays one slide).
+  function parseResponsive(lines) {
+    const segs = [];
+    for (const raw of (lines || [])) {
+      const line = raw.trim(); if (!line) continue;
+      const m = line.match(ROLE_LINE);
+      if (m) segs.push({ role: normRole(m[1]), text: m[2].trim() });
+      else if (segs.length) segs[segs.length - 1].text += " " + line;
+      else segs.push({ role: null, text: line });
+    }
+    return segs.map(s => ({ role: s.role, text: s.text.trim() })).filter(s => s.text);
+  }
+  function hasRoles(segs) { return segs.some(s => s.role); }
+  // Segments -> [{text, bold}]: label prefixes the first slide of a segment;
+  // the congregation's part (P / All) is bold on every slide of that segment.
+  function segChunks(segs, maxlen) {
+    const out = [];
+    for (const s of segs) {
+      const bold = s.role === "P" || s.role === "All";
+      const label = s.role ? s.role + ": " : "";
+      sentencePack(s.text, maxlen).forEach((p, i) => out.push({ text: (i === 0 ? label : "") + p, bold }));
+    }
+    return out;
+  }
+  // Build responsive chunks from raw lines, falling back to plain prose when the
+  // doc has no role labels at all.
+  function liturgyChunks(lines, maxlen) {
+    const segs = parseResponsive(lines);
+    return hasRoles(segs) ? segChunks(segs, maxlen) : chunkProse(lines, maxlen);
+  }
+
   function cleanRef(ref) { return ref.replace(/^\s*(nt|ot)\s+lesson\s*[-–:]*\s*/i, "").trim(); }
 
   // Parse pasted Bible-Gateway text into [{n, text}]. Robust to the reference
@@ -458,15 +506,13 @@
     return weeks.filter(w => w.parts.length);
   }
   function buildAdvent(templateBytes, week, name, stripFmt) {
-    const slides = [];
-    for (const part of week.parts) {
-      let text = part.text;
+    const segs = week.parts.map(part => ({
+      role: normRole(part.role),
       // drop the "(Light the N candle…)" stage direction — it's for the reader, not the screen
-      text = text.replace(/^\s*\([^)]*\b(candle|light)\b[^)]*\)\s*/i, "").trim();
-      const chunks = sentencePack(text, 220);
-      chunks.forEach((c, i) => slides.push(i === 0 ? part.role + ": " + c : c));
-    }
-    return { bytes: buildElement(templateBytes, slides, null, name || "Advent Reading", true, null, false, stripFmt), count: slides.length };
+      text: part.text.replace(/^\s*\([^)]*\b(candle|light)\b[^)]*\)\s*/i, "").trim()
+    })).filter(s => s.text);
+    const chunks = segChunks(segs, 220);
+    return { bytes: buildElement(templateBytes, chunks, null, name || "Advent Reading", true, null, false, stripFmt), count: chunks.length };
   }
 
   // Build every element from parsed docs. opts: {prayerMax, ctwMax}
@@ -478,12 +524,16 @@
     const clusterWords = opts.clusterWords != null ? opts.clusterWords : 150;
     const { sections, scriptures } = parseLiturgy(liturgyParas);
     const files = [];
+    // File names must match the Planning Center item names exactly for sync.
     const ctw = sections.call_to_worship || [];
-    if (ctw.length) files.push({ name: "Call to Worship.pro",
-      bytes: buildElement(templates.confession, ctw.slice(), null, "Call to Worship", lead, null, false, strip) });
-    let conf = chunkProse(sections.confession, prayerMax).concat(chunkProse(sections.assurance, prayerMax));
-    if (conf.length) files.push({ name: "Prayer of Confession.pro",
-      bytes: buildElement(templates.confession, conf, "Join us", "Prayer of Confession", lead, null, false, strip) });
+    if (ctw.length) files.push({ name: "Call To Worship.pro",
+      bytes: buildElement(templates.confession, liturgyChunks(ctw, prayerMax), null, "Call To Worship", lead, null, false, strip) });
+    const confLines = sections.confession || [];
+    if (confLines.length) files.push({ name: "Prayer of Confession.pro",
+      bytes: buildElement(templates.confession, liturgyChunks(confLines, prayerMax), "Join us", "Prayer of Confession", lead, null, false, strip) });
+    const assurLines = sections.assurance || [];
+    if (assurLines.length) files.push({ name: "Assurance of Pardon.pro",
+      bytes: buildElement(templates.confession, liturgyChunks(assurLines, prayerMax), null, "Assurance of Pardon", lead, null, false, strip) });
     if (sermonParas && sermonParas.length) {
       const afterEach = opts.blankAfterEach === true;
       const { texts, blanks } = parseSermon(sermonParas, afterEach ? 0 : clusterWords);
@@ -499,8 +549,9 @@
     return { files, scriptureRef };
   }
 
-  root.WS = { parse, serialize, buildElement, stripBackgrounds, stripFormatting, docxParagraphs,
+  root.WS = { parse, serialize, buildElement, stripBackgrounds, stripFormatting, stripCue, docxParagraphs,
     parseLiturgy, parseSermon, generateAll, parseScripture, buildScripture, parseAdvent, buildAdvent,
+    normRole, parseResponsive, segChunks, liturgyChunks,
     cueId, findRtf, orderList, entryUuid, rtfSplit, fromLatin1 };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 
