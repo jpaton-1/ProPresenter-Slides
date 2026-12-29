@@ -247,16 +247,18 @@
   function visibleRtfText(blob) { const p = rtfSplit(blob); if (!p) return ""; const s = fromLatin1(blob); return s.slice(p[0].length, -1); }
   function stripFormatting(fields) {
     // Rewrite each text run to plain white centered text (no font/size/bold/kerning)
-    // and drop the font/kerning/stroke from the element's attributes, so the slide
-    // carries no baked formatting — ProPresenter's theme/template controls the look.
+    // AND empty the element's Attributes message, so no baked font, size, color,
+    // capitalization, shadow, kerning or stroke survives. ProPresenter's theme /
+    // template then controls the look entirely. (Emptying field 3 rather than
+    // removing it keeps the message's structure intact; an empty Attributes means
+    // "use defaults".)
     const isText = fields.some(f => f.num === 5 && f.wt === 2 && isBytes(f.val) && startsWithRtf(f.val));
     if (isText) for (const f of fields) {
       if (f.num === 5 && f.wt === 2 && isBytes(f.val) && startsWithRtf(f.val)) {
         const t = visibleRtfText(f.val);
         f.val = toLatin1(t.trim() === "" ? PLAIN_EMPTY : PLAIN_PREFIX + t + "}");
       } else if (f.num === 3 && f.wt === 2 && Array.isArray(f.val)) {
-        f.val = f.val.filter(g => !(g.num === 1 || g.num === 7 || g.num === 11) &&
-          !(g.num === 13 && Array.isArray(g.val) && g.val.some(h => h.num === 12)));
+        f.val = [];                                   // empty Attributes → all defaults
       }
     }
     for (const f of fields) if (f.wt === 2 && Array.isArray(f.val)) stripFormatting(f.val);
@@ -385,27 +387,41 @@
   function parseScripture(raw) {
     let text = raw.split(/\n\s*(?:Footnotes|Cross references)\b/i)[0]; // drop footnote tail
     text = text.replace(/\[[A-Za-z0-9]+\]/g, " ");                      // footnote markers [a]
-    // keep newlines: they, and sentence punctuation, mark a real verse boundary
-    const BOUND = new Set([".", "?", "!", ":", ";", '"', "”", "’", "'", ")", "]", "\n"]);
-    const re = /(\d{1,3})(?=\s*["“'(A-Za-z])/g;
+    // A verse number is a standalone 1-3 digit run that STARTS a verse: preceded by
+    // a sentence/line boundary and followed by the verse text (any non-digit that
+    // isn't decimal/ref punctuation). We no longer restrict which character may begin
+    // the verse, so verses opening with a curly quote, dash or ellipsis are detected.
+    const BOUND = new Set([".", "?", "!", ":", ";", '"', "”", "’", "'", ")", "]", "\n", "—", "–", "»", "…"]);
+    const re = /(?<!\d)(\d{1,3})(?!\d)/g;
     const cands = []; let m;
     while ((m = re.exec(text))) {
-      let k = m.index - 1; while (k >= 0 && text[k] === " ") k--;      // preceding non-space char
+      const s = m.index, e = s + m[1].length;
+      const after = text.slice(e).match(/^\s*(\S)/);
+      if (!after) continue;
+      if (/[.,:\d]/.test(after[1])) continue;        // 3.5 / 1,000 / 3:16 — not a verse marker
+      let k = s - 1; while (k >= 0 && text[k] === " ") k--;   // preceding non-space char
       const boundary = k < 0 || BOUND.has(text[k]);
-      cands.push({ n: parseInt(m[1], 10), s: m.index, e: m.index + m[1].length, boundary });
+      cands.push({ n: parseInt(m[1], 10), s, e, boundary });
     }
-    // longest ascending-consecutive run, preferring boundary candidates
-    function longestRun(list) {
-      let best = [];
-      for (let i = 0; i < list.length; i++) {
-        const run = [list[i]]; let exp = list[i].n + 1;
-        for (let j = i + 1; j < list.length; j++) if (list[j].n === exp) { run.push(list[j]); exp++; }
-        if (run.length > best.length) best = run;
+    // Greedy ascending chain that tolerates small gaps (a missed marker or a
+    // combined "17-18" verse) and skips stray in-text numbers (which decrease or
+    // jump far). Far more robust than requiring a strictly consecutive run: one
+    // undetected number no longer truncates every verse after it.
+    function chainFrom(list, i) {
+      const chain = [list[i]]; let last = list[i].n;
+      for (let j = i + 1; j < list.length; j++) {
+        const n = list[j].n;
+        if (n > last && n <= last + 3) { chain.push(list[j]); last = n; }
       }
+      return chain;
+    }
+    function bestChain(list) {
+      let best = [];
+      for (let i = 0; i < list.length; i++) { const c = chainFrom(list, i); if (c.length > best.length) best = c; }
       return best;
     }
-    let best = longestRun(cands.filter(c => c.boundary));
-    if (best.length < 2) best = longestRun(cands);                     // fallback if no punctuation
+    let best = bestChain(cands.filter(c => c.boundary));
+    if (best.length < 2) best = bestChain(cands);                      // fallback if no punctuation
     const verses = [];
     for (let i = 0; i < best.length; i++) {
       const start = best[i].e, end = i + 1 < best.length ? best[i + 1].s : text.length;

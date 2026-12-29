@@ -52,27 +52,12 @@
   .err{color:#c92a2a;font-size:14px;margin-top:10px}
   code{background:color-mix(in srgb,var(--muted) 15%,transparent);padding:1px 6px;border-radius:5px;font-size:13px}
   #results{display:none}
-  /* ---- Advent / Christmastide decorations (just for fun) ---- */
-  .snow{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:9999}
-  .snow i{position:absolute;top:-16px;color:#fff;opacity:.85;will-change:transform;
-    text-shadow:0 0 5px rgba(180,210,255,.7);animation:snowfall linear infinite}
-  @keyframes snowfall{to{transform:translateY(106vh) rotate(360deg)}}
-  .lights{display:flex;justify-content:center;gap:16px;margin:-8px 0 18px;font-size:15px;line-height:1}
-  .lights b{display:inline-block;animation:twinkle 1.6s ease-in-out infinite}
-  .lights b:nth-child(2n){animation-delay:.5s}.lights b:nth-child(3n){animation-delay:.9s}
-  @keyframes twinkle{0%,100%{opacity:1;transform:translateY(0)}50%{opacity:.4;transform:translateY(2px)}}
-  header h1 .sprig{font-size:.9em}
-  .ribbon{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--accent);
-    background:color-mix(in srgb,var(--accent) 12%,transparent);padding:3px 10px;border-radius:999px;margin-left:8px;vertical-align:middle}
-  @media (prefers-reduced-motion:reduce){.snow,.lights b{animation:none}.snow{display:none}}
 </style>
 </head>
 <body>
-<div class="snow" id="snow" aria-hidden="true"></div>
 <div class="wrap">
   <header>
-    <h1><span class="sprig">🕯️</span> Worship Slides <span class="sprig">🎄</span><span class="ribbon">Advent &amp; Christmastide</span></h1>
-    <div class="lights" aria-hidden="true"><b>🔴</b><b>🟢</b><b>🟡</b><b>🔵</b><b>🔴</b><b>🟢</b><b>🟡</b><b>🔵</b><b>🔴</b></div>
+    <h1>Worship Slides</h1>
     <p>Drop in this week's Word docs → get ProPresenter <code>.pro</code> files. Everything runs in your browser; nothing is uploaded.</p>
   </header>
 
@@ -103,14 +88,13 @@
     <div style="display:flex;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap">
       <label for="clusters" style="font-weight:600">Blank slides in the sermon</label>
       <select id="clusters" style="padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit">
-        <option value="each" selected>After every slide — blank between every point</option>
-        <option value="90">Clusters — blank after shorter gaps</option>
-        <option value="150">Clusters — balanced</option>
-        <option value="250">Clusters — only after long teaching</option>
+        <option value="1" selected>Smart — blank only where you preach between points</option>
+        <option value="each">After every point — even back-to-back</option>
+        <option value="120">Only after longer teaching stretches</option>
         <option value="0">None — no blanks between points</option>
       </select>
     </div>
-    <p class="muted" style="margin:8px 0 0">A blank slide is always added at the start. This controls the blanks between sermon points so volunteers can click to a clean screen while you preach.</p>
+    <p class="muted" style="margin:8px 0 0">A blank slide is always added at the start. <b>Smart</b> adds a blank before a point only when manuscript text (preaching) comes between it and the previous point — so points marked back-to-back in the doc stay together with no blank between them. This changes with each week's manuscript automatically.</p>
     <label style="display:flex;align-items:center;gap:10px;margin-top:16px;cursor:pointer">
       <input type="checkbox" id="stripFmt" checked style="width:17px;height:17px;accent-color:var(--accent)">
       <span style="font-weight:600">Strip all text formatting</span>
@@ -254,23 +238,6 @@
     }catch(e){ console.error(e); $("#scrResult").innerHTML='<p class="err">'+e.message+'</p>'; }
     scrGo.disabled=false; scrGo.textContent="Make scripture slides";
   });
-
-  // --- snow (just for fun) ---
-  (function(){
-    const snow=$("#snow"); if(!snow) return;
-    if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const flakes=["❄","❅","❆","•","✦"];
-    for(let i=0;i<26;i++){
-      const s=document.createElement("i");
-      s.textContent=flakes[Math.floor(Math.random()*flakes.length)];
-      s.style.left=(Math.random()*100)+"vw";
-      s.style.fontSize=(8+Math.random()*15)+"px";
-      const dur=6+Math.random()*9;
-      s.style.animationDuration=dur+"s";
-      s.style.animationDelay=(-Math.random()*dur)+"s";
-      snow.appendChild(s);
-    }
-  })();
 })();
 </script>
 </body>
